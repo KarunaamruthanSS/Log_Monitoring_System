@@ -1,0 +1,52 @@
+version: '3.8'
+
+services:
+  generator:
+    build: ./generator
+    ports:
+      - "8001:8001"
+    volumes:
+      - shared-logs:/app/logs
+    environment:
+      - LOG_FILE_PATH=/app/logs/app.log
+    restart: unless-stopped
+
+  monitor:
+    build: ./monitor
+    ports:
+      - "8000:8000"
+    volumes:
+      - monitor-data:/app
+    environment:
+      - DB_PATH=sqlite:////app/monitor.db
+    restart: unless-stopped
+
+  collector:
+    build: ./collector
+    depends_on:
+      - monitor
+      - generator
+    volumes:
+      - shared-logs:/app/logs
+    environment:
+      - LOG_FILE_PATH=/app/logs/app.log
+      - MONITOR_URL=http://monitor:8000/logs
+      - POLL_INTERVAL=1.0
+      - MAX_RETRIES=5
+      - RETRY_DELAY=2.0
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        - VITE_MONITOR_URL=http://localhost:8000
+    ports:
+      - "80:80"
+    depends_on:
+      - monitor
+    restart: unless-stopped
+
+volumes:
+  shared-logs:
+  monitor-data:
