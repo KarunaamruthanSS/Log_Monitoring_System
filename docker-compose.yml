@@ -40,7 +40,7 @@ services:
     build:
       context: ./frontend
       args:
-        - VITE_MONITOR_URL=http://localhost:8000
+        - VITE_MONITOR_URL=http://13.60.37.6:8000
     ports:
       - "80:80"
     depends_on:

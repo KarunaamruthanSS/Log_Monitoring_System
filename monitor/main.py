@@ -4,6 +4,11 @@ from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
+import logging
+
+# Set up logging
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 import database
 from database import LogEntry, Alert, engine, init_db
@@ -47,6 +52,9 @@ class StatsResponse(BaseModel):
 FAILED_THRESHOLD = 3
 TIME_WINDOW_MINUTES = 5
 
+RATE_LIMIT_THRESHOLD = 20
+RATE_LIMIT_WINDOW_SECONDS = 30
+
 def check_for_alerts(db: Session, user: str, current_timestamp_str: str):
     """Check if the user has > FAILED_THRESHOLD failed logins in the last TIME_WINDOW_MINUTES."""
     try:
@@ -73,6 +81,31 @@ def check_for_alerts(db: Session, user: str, current_timestamp_str: str):
     except Exception as e:
         print(f"Error checking for alerts: {e}")
 
+def check_rate_limit(db: Session, user: str, current_timestamp_str: str):
+    """Check if the user has > RATE_LIMIT_THRESHOLD attempts within RATE_LIMIT_WINDOW_SECONDS."""
+    try:
+        current_time = datetime.fromisoformat(current_timestamp_str)
+        time_window_start = (current_time - timedelta(seconds=RATE_LIMIT_WINDOW_SECONDS)).isoformat()
+        
+        attempt_count = db.query(LogEntry).filter(
+            LogEntry.user == user,
+            LogEntry.timestamp >= time_window_start
+        ).count()
+        
+        if attempt_count >= RATE_LIMIT_THRESHOLD:
+            # ... trigger ...
+            alert = Alert(
+                timestamp=current_timestamp_str,
+                user=user,
+                description=f"Rate-limit exceeded: {attempt_count} attempts within {RATE_LIMIT_WINDOW_SECONDS} seconds."
+            )
+            db.add(alert)
+            db.commit()
+            logger.warning(f"RATE LIMIT ALERT CREATED: {user}")
+            
+    except Exception as e:
+        logger.error(f"Error in check_rate_limit: {e}")
+
 @app.post("/logs", response_model=LogResponse)
 def create_log(log: LogCreate, db: Session = Depends(database.get_db)):
     db_log = LogEntry(
@@ -87,6 +120,8 @@ def create_log(log: LogCreate, db: Session = Depends(database.get_db)):
     
     if log.action == "LOGIN" and log.status == "FAILED":
         check_for_alerts(db, log.user, log.timestamp)
+        
+    check_rate_limit(db, log.user, log.timestamp)
         
     return db_log
 

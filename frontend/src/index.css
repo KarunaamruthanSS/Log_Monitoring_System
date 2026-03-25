@@ -1,7 +1,61 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-body {
-    margin: 0;
+@layer base {
+  body {
+    @apply bg-slate-950 text-slate-100 antialiased;
+    font-family: 'Inter', sans-serif;
+  }
+}
+
+@layer components {
+  .card-stats {
+    @apply bg-slate-900 border border-slate-800 p-5 rounded-lg shadow-sm hover:shadow-md transition-all;
+  }
+  
+  .card-analytics {
+    @apply bg-slate-900 border border-slate-800 rounded-lg overflow-hidden;
+  }
+
+  .status-badge {
+    @apply px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border;
+  }
+
+  .status-success {
+    @apply bg-emerald-500/10 text-emerald-400 border-emerald-500/20;
+  }
+
+  .status-error {
+    @apply bg-rose-500/10 text-rose-400 border-rose-500/20;
+  }
+
+  .status-warning {
+    @apply bg-amber-500/10 text-amber-400 border-amber-500/20;
+  }
+}
+
+/* Custom Scrollbar for a clean look */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  @apply bg-slate-950;
+}
+
+::-webkit-scrollbar-thumb {
+  @apply bg-slate-800 rounded hover:bg-slate-700 transition-colors;
+}
+
+/* Chart Tooltip Overrides */
+.recharts-default-tooltip {
+  @apply !bg-slate-900 !border-slate-800 !rounded-lg !shadow-xl !text-slate-100 !p-3 !font-sans !text-xs !border;
+}
+
+.recharts-tooltip-label {
+  @apply !font-bold !mb-1 !text-slate-400;
 }
